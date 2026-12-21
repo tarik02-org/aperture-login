@@ -1,0 +1,3 @@
+# The image takes only the prebuilt bundle.
+*
+!packages/aperture-login/dist/aperture-login.mjs

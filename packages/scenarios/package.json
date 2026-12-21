@@ -1,0 +1,33 @@
+{
+  "name": "@aperture-login/scenarios",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Built-in aperture-login login scenarios: one module per site.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tarik02-org/aperture-login.git",
+    "directory": "packages/scenarios"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./atlassian": "./src/atlassian/atlassian.ts",
+    "./figma": "./src/figma/figma.ts",
+    "./github": "./src/github/github.ts",
+    "./gmail": "./src/gmail/gmail.ts",
+    "./google": "./src/google/google.ts",
+    "./home-assistant": "./src/home-assistant/home-assistant.ts",
+    "./logz": "./src/logz/logz.ts",
+    "./mixpanel": "./src/mixpanel/mixpanel.ts",
+    "./reddit": "./src/reddit/reddit.ts",
+    "./slack": "./src/slack/slack.ts",
+    "./youtube": "./src/youtube/youtube.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@aperture-login/sdk": "workspace:*",
+    "effect": "catalog:",
+    "effect-playwright": "catalog:"
+  }
+}

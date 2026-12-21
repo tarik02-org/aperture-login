@@ -1,0 +1,39 @@
+{
+  "name": "aperture-login",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Keep signed-in Aperture browser snapshots fresh: the CLI and MCP server.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tarik02-org/aperture-login.git",
+    "directory": "packages/aperture-login"
+  },
+  "bin": {
+    "aperture-login": "./src/main.ts"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "dev": "node src/main.ts",
+    "pack": "vp pack",
+    "pack:exe": "vp pack --exe -d dist/exe"
+  },
+  "dependencies": {
+    "@aperture-login/core": "workspace:*",
+    "@aperture-login/scenarios": "workspace:*",
+    "@aperture-login/sdk": "workspace:*",
+    "@effect/platform-node": "catalog:",
+    "cli-table3": "catalog:",
+    "effect": "catalog:",
+    "effect-playwright": "catalog:",
+    "picocolors": "catalog:",
+    "playwright-core": "catalog:"
+  },
+  "devDependencies": {
+    "vite-plus": "catalog:"
+  }
+}

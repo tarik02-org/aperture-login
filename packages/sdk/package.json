@@ -1,0 +1,41 @@
+{
+  "name": "@aperture-login/sdk",
+  "version": "0.0.0",
+  "private": true,
+  "description": "What aperture-login configs and scenarios are written against: the config DSL, the scenario contract, credential providers, and proxies.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tarik02-org/aperture-login.git",
+    "directory": "packages/sdk"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./config": "./src/config/dsl.ts",
+    "./config/type": "./src/config/type.ts",
+    "./scenario": "./src/scenario/scenario.ts",
+    "./scenario/error": "./src/scenario/error.ts",
+    "./page": "./src/page/page.ts",
+    "./bitwarden": "./src/credentials/bitwarden.ts",
+    "./sops": "./src/credentials/sops.ts",
+    "./env": "./src/credentials/env.ts",
+    "./literal": "./src/credentials/literal.ts",
+    "./proxy": "./src/proxy/proxy.ts",
+    "./credentials/error": "./src/credentials/error.ts",
+    "./credentials/type": "./src/credentials/type.ts",
+    "./autofill": "./src/autofill/autofill.ts",
+    "./url-path": "./src/url/url-path.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@aperture-browser/control-api": "catalog:",
+    "effect": "catalog:",
+    "effect-playwright": "catalog:",
+    "otpauth": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:"
+  }
+}
