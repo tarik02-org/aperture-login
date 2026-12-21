@@ -1,0 +1,23 @@
+node_modules/
+dist/
+build/
+out/
+coverage/
+*.log
+*.tsbuildinfo
+.cache/
+
+# Local configs (accounts, vault item ids) and secrets
+/configs/
+*.aperture-login.ts
+!examples/**/*.aperture-login.ts
+.env
+.env.*
+
+.direnv/
+.idea/
+.vscode/
+.DS_Store
+
+# Bitwarden CLI data directories next to configs
+.bw/

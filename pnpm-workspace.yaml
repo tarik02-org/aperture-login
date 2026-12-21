@@ -1,0 +1,29 @@
+packages:
+  - packages/*
+
+catalog:
+  # Exact: the control API client follows the Aperture server it speaks to; bump it with the server.
+  '@aperture-browser/control-api': 1.0.0-beta.19
+  '@changesets/cli': ^3.2.0
+  '@distilled.cloud/github': ^1.0.0-rc.24
+  '@effect/platform-node': ^4.2.1
+  '@effect/tsgo': ^0.78.0
+  '@effect/vitest': ^4.2.1
+  '@types/node': ^26.6.12
+  cli-table3: ^0.6.5
+  effect: ^4.2.1
+  effect-playwright: ^0.9.0
+  otpauth: ^9.6.0
+  picocolors: ^1.1.1
+  playwright-core: ^1.65.2
+  tldts: ^7.6.9
+  typescript: ^7.0.2
+  # Exact until @effect/tsgo supports the Oxlint that vite-plus 1.11 ships (1.98).
+  vite-plus: 1.10.0
+
+minimumReleaseAgeExclude:
+  - '@aperture-browser/control-api@1.0.0-beta.19'
+
+allowBuilds:
+  esbuild: true
+  msgpackr-extract: true

@@ -1,0 +1,28 @@
+{
+  "name": "@aperture-login/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The domain of aperture-login: the Aperture client, building a config's registry, refresh, rotation, sign-in, and autofill.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tarik02-org/aperture-login.git",
+    "directory": "packages/core"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./*": "./src/*.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@aperture-browser/control-api": "catalog:",
+    "@aperture-login/sdk": "workspace:*",
+    "effect": "catalog:",
+    "effect-playwright": "catalog:",
+    "tldts": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:"
+  }
+}

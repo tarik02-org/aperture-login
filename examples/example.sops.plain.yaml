@@ -1,0 +1,18 @@
+# Plaintext shape for a SOPS secrets file. Encrypt a copy before adding real values:
+#   sops encrypt example.sops.plain.yaml > example.sops.yaml
+aperture:
+  token: aperture-api-token
+accounts:
+  second@example.com:
+    username: second@example.com
+    password: account-password
+    # Optional: an otpauth:// URI or a base32 seed.
+    totp: JBSWY3DPEHPK3PXP
+# Optional: what Bitwarden.unattended signs in and unlocks with.
+bitwarden:
+  clientId: user.00000000-0000-0000-0000-000000000000
+  clientSecret: api-key-client-secret
+  password: master-password
+# Optional: the token a Proxy.proxyhub tunnel authenticates with.
+proxyhub:
+  token: proxyhub-token

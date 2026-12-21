@@ -1,0 +1,112 @@
+# aperture-login on bjw-s-labs/app-template: the MCP server over HTTP and a CronJob running `renew`.
+#
+#   kubectl create namespace aperture-login
+#   kubectl -n aperture-login apply -f secret.yaml          # or your own Secret / ExternalSecret
+#   helm upgrade --install aperture-login oci://ghcr.io/bjw-s-labs/helm/app-template \
+#     --version 5.4.0 -n aperture-login -f values.yaml \
+#     --set-file 'configMaps.config.data.team\.aperture-login\.ts=team.aperture-login.ts'
+#
+# Add every file the config imports to the ConfigMap the same way. Everything secret comes from the
+# `aperture-login` Secret as environment variables (Env.secret in the config).
+
+defaultPodOptions:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+
+controllers:
+  mcp:
+    # One replica: MCP sessions and pending confirmations live in the process.
+    replicas: 1
+    containers:
+      app:
+        image: &image
+          repository: ghcr.io/tarik02-org/aperture-login
+          tag: latest
+        args: [mcp, --config, team, --http, ':8080', --log-format, json]
+        envFrom: &secrets
+          - secret: aperture-login
+        probes:
+          liveness: &probe
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /healthz
+                port: 8080
+              periodSeconds: 30
+          readiness: *probe
+        resources:
+          requests: { cpu: 50m, memory: 128Mi }
+          limits: { memory: 512Mi }
+        securityContext: &securityContext
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: [ALL]
+
+  renew:
+    type: cronjob
+    cronjob:
+      # Refreshes the snapshots whose renewal interval has passed, every six hours.
+      schedule: '17 */6 * * *'
+      concurrencyPolicy: Forbid
+      backoffLimit: 0
+      successfulJobsHistory: 3
+      failedJobsHistory: 3
+    containers:
+      app:
+        image: *image
+        args: [renew, --config, team]
+        envFrom: *secrets
+        securityContext: *securityContext
+
+service:
+  mcp:
+    controller: mcp
+    ports:
+      http:
+        port: 8080
+
+# The public endpoint: TLS at the ingress. /healthz is the only route without a bearer token.
+ingress:
+  mcp:
+    enabled: false
+    className: nginx
+    hosts:
+      - host: mcp.example.com
+        paths:
+          - path: /mcp
+            service:
+              identifier: mcp
+              port: http
+    tls:
+      - hosts: [mcp.example.com]
+        secretName: mcp-example-com-tls
+
+configMaps:
+  config:
+    # Filled from files with --set-file, one key per file.
+    data: {}
+
+persistence:
+  config:
+    type: configMap
+    identifier: config
+    globalMounts:
+      - path: /config
+        readOnly: true
+  # Where `bw` writes (BITWARDENCLI_APPDATA_DIR in the image); the root filesystem stays read-only.
+  data:
+    type: emptyDir
+    globalMounts:
+      - path: /data
+  tmp:
+    type: emptyDir
+    globalMounts:
+      - path: /tmp

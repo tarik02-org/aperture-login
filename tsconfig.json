@@ -1,0 +1,79 @@
+{
+  "$schema": "./node_modules/@effect/tsgo/schema.json",
+  "compilerOptions": {
+    "target": "ES2025",
+    // DOM: scenarios pass callbacks to `page.evaluate`, which run in the browser.
+    "lib": ["ES2025", "DOM", "DOM.Iterable"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+
+    // Node runs the sources as they are: imports name `.ts` files, and only erasable syntax is allowed.
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "erasableSyntaxOnly": true,
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "namespaceImportPackages": ["effect", "@effect/platform-node"],
+        // Diagnostics come from the lint pass (effect-tsgo + Oxlint), not the editor plugin.
+        "diagnostics": false,
+        // Unstable modules the project has chosen to depend on; anything new still warns.
+        "allowedUnstableApis": [
+          "effect/ai/McpProtocol",
+          "effect/ai/McpSchema",
+          "effect/ai/McpServer",
+          "effect/ai/Tool",
+          "effect/ai/Toolkit",
+          "@effect/platform-node-shared/NodeCrypto",
+          "@effect/platform-node/NodeCrypto",
+          "@effect/platform-node/NodeHttpClient",
+          "@effect/platform-node/NodeHttpServer",
+          "@effect/platform-node/NodeRuntime",
+          "@effect/platform-node/NodeServices",
+          "@effect/vitest",
+          "effect/FileSystem",
+          "effect/Path",
+          "effect/PlatformError",
+          "effect/Stdio",
+          "effect/Terminal",
+          "effect/cli/Argument",
+          "effect/cli/CliError",
+          "effect/cli/Command",
+          "effect/cli/Flag",
+          "effect/cli/Prompt",
+          "effect/crypto/Digest",
+          "effect/crypto/Mac#timingSafeEqual",
+          "effect/crypto/SecureRandom",
+          "effect/encoding/Base64",
+          "effect/http/FetchHttpClient",
+          "effect/http/HttpClient",
+          "effect/http/HttpClientError",
+          "effect/http/HttpClientRequest",
+          "effect/http/HttpClientResponse",
+          "effect/http/HttpRouter",
+          "effect/http/HttpServerError",
+          "effect/http/HttpServerRequest",
+          "effect/http/HttpServerResponse",
+          "effect/process/ChildProcess",
+          "effect/process/ChildProcessSpawner"
+        ]
+      }
+    ]
+  },
+  "include": ["packages/*/src", "packages/*/vite.config.ts", "examples", "vite.config.ts"]
+}

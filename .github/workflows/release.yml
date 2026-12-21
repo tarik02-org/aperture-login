@@ -1,0 +1,218 @@
+name: Release
+
+# Changesets on main: while changesets are pending, keep a `release: <version>` PR open (version
+# bump + CHANGELOG). Once it merges, tag vX.Y.Z and publish the image and the GitHub Release with the binaries.
+on:
+  push:
+    branches: [master]
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Version or tag
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      released: ${{ steps.tag.outputs.released }}
+      version: ${{ steps.tag.outputs.version }}
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up
+        uses: ./.github/actions/setup
+
+      - name: Compute the release title
+        id: title
+        run: node packages/ci/src/main.ts release-title
+
+      - name: Open or update the version PR
+        id: changesets
+        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          version-script: pnpm version-packages
+          pr-title: ${{ steps.title.outputs.title }}
+          commit-message: ${{ steps.title.outputs.title }}
+          create-github-releases: false
+          push-git-tags: false
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Tag the release
+        id: tag
+        if: steps.changesets.outputs.has-changesets == 'false'
+        run: node packages/ci/src/main.ts tag-release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  binaries:
+    name: Bundle and binaries
+    needs: version
+    if: needs.version.outputs.released == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: v${{ needs.version.outputs.version }}
+
+      - name: Set up
+        uses: ./.github/actions/setup
+
+      - name: Bundle the CLI
+        run: pnpm --filter aperture-login run pack
+
+      - name: Keep the bundle for the image
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-bundle
+          path: packages/aperture-login/dist/aperture-login.mjs
+          retention-days: 1
+
+      - name: Build all platform binaries
+        run: node packages/ci/src/main.ts pack-exe all
+
+      - name: Collect the assets
+        run: node packages/ci/src/main.ts collect-binaries
+
+      - name: Upload Linux, Windows and bundle assets
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: assets
+          path: |
+            out/*
+            !out/aperture-login-darwin-*
+          retention-days: 1
+
+      - name: Upload unsigned macOS binaries
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-unsigned
+          path: out/aperture-login-darwin-*
+          retention-days: 1
+
+  image:
+    name: Image
+    needs: [version, binaries]
+    if: needs.version.outputs.released == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: v${{ needs.version.outputs.version }}
+
+      - name: Download the bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image-bundle
+          path: packages/aperture-login/dist/
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Sign in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        id: image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}:${{ needs.version.outputs.version }}
+            ghcr.io/${{ github.repository }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  sign-macos:
+    name: Sign macOS binaries
+    needs: [version, binaries]
+    if: needs.version.outputs.released == 'true'
+    runs-on: macos-15
+    permissions:
+      contents: read
+
+    steps:
+      - name: Download unsigned macOS binaries
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: macos-unsigned
+          path: out/
+
+      - name: Ad-hoc sign macOS binaries
+        run: |
+          chmod +x out/aperture-login-darwin-*
+          codesign --sign - --force out/aperture-login-darwin-*
+
+      - name: Upload signed macOS binaries
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-signed
+          path: out/aperture-login-darwin-*
+          retention-days: 1
+
+  github-release:
+    name: GitHub Release
+    needs: [version, binaries, sign-macos]
+    if: needs.version.outputs.released == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: v${{ needs.version.outputs.version }}
+
+      - name: Set up
+        uses: ./.github/actions/setup
+        with:
+          filter: '@aperture-login/ci'
+
+      - name: Download Linux, Windows and bundle assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: assets
+          path: out/
+
+      - name: Download signed macOS binaries
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: macos-signed
+          path: out/
+
+      - name: Archive binaries
+        run: node packages/ci/src/main.ts archive-binaries
+
+      - name: Write SHA256SUMS
+        run: node packages/ci/src/main.ts write-checksums
+
+      - name: Publish the release
+        run: node packages/ci/src/main.ts publish-release "${{ needs.version.outputs.version }}"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
