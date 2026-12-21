@@ -1,0 +1,13 @@
+# aperture-login
+
+## 0.1.0
+
+### Minor Changes
+
+- 308b16e: First public release: the `aperture-login` CLI (`list`, `refresh`, `renew`, `rotate`, `sign-in`), an MCP server that fills logins into Aperture sessions without revealing them to the agent, Bitwarden, SOPS, environment, and literal credential sources, proxies, and built-in login scenarios, shipped as single-file binaries for Linux, macOS, and Windows.
+
+### Patch Changes
+
+- @aperture-login/core@0.1.0
+  - @aperture-login/scenarios@0.1.0
+  - @aperture-login/sdk@0.1.0

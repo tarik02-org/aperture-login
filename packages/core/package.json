@@ -1,6 +1,6 @@
 {
   "name": "@aperture-login/core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "The domain of aperture-login: the Aperture client, building a config's registry, refresh, rotation, sign-in, and autofill.",
   "license": "MIT",
