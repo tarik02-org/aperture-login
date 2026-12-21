@@ -10,14 +10,11 @@ Single-file binaries for Linux, macOS, and Windows (x64 and arm64) are attached 
 # mise (verifies the release's SHA256SUMS)
 mise use -g github:tarik02-org/aperture-login
 
-# Nix
-nix profile install github:tarik02-org/aperture-login
-
 # Or the bundled script, with Node.js 26 or newer
 node aperture-login.mjs --help
 ```
 
-The Nix package also puts `bw`, `sops`, and `age` on the CLI's `PATH`. Elsewhere, install the [Bitwarden CLI](https://bitwarden.com/help/cli/) or [sops](https://github.com/getsops/sops) for the providers you use.
+Install the [Bitwarden CLI](https://bitwarden.com/help/cli/) or [sops](https://github.com/getsops/sops) for the providers you use.
 
 The `nightly` prerelease follows `main`: `mise use github:tarik02-org/aperture-login@nightly`.
 
@@ -332,7 +329,7 @@ A scenario fails with `LoginError`, built through `loginFailures({ snapshot, sit
 ## Development
 
 ```bash
-mise install          # Node 26, pnpm 12, actionlint, shellcheck (or: nix develop)
+mise install          # Node 26, pnpm 12, actionlint, shellcheck
 pnpm install
 pnpm check            # format, lint, type-check, and tests
 pnpm dev --help       # the CLI from source

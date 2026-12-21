@@ -38,5 +38,4 @@ The bundle inlines playwright-core's `package.json` and `browsers.json` (`packag
 - Turn errors into others with `Effect.catchTag` naming each tag (`catchTag(['A', 'B'], …)`), not `mapError` or a catch-all, so a new kind of error is a type error until it is handled. Catching everything is for failures that have no type: a config's own effect, a thrown promise (`Effect.try`).
 - Build URLs from values with `UrlPath.make` (`@aperture-login/sdk/url-path`), which encodes each interpolation; wait for something with `poll`, not a loop around `sleep`.
 - Keep every failure's cause: an error that is caught and turned into another one carries the original as `cause`, or what the external tool said as `detail` (secrets masked, `credentials/tool-output.ts`). Dropping one (`Effect.ignore`, a catch to a default) needs a comment saying why that failure means nothing, and catches only the case it means: a timeout, not every Playwright error.
-- After a dependency change, update the `pnpmDeps` hash in `flake.nix` (build with a fake hash and copy the reported one).
 - Commit messages: concise, lowercase.

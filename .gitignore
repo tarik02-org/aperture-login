@@ -14,10 +14,6 @@ coverage/
 .env
 .env.*
 
-# Nix build links
-result
-result-*
-
 .direnv/
 .idea/
 .vscode/
