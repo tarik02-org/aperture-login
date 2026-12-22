@@ -10,6 +10,7 @@ import { Autofill } from '@aperture-login/core/autofill/Autofill';
 import type { AutofillError, ConfirmationPending } from '@aperture-login/core/autofill/error';
 import type { CredentialError } from '@aperture-login/sdk/credentials/error';
 import { confirmationKey, makeConfirmations } from './confirmation.ts';
+import { failureMessage } from './failure-message.ts';
 import { measured } from './metrics.ts';
 import { parseSessionRef } from '@aperture-login/core/session/session-ref';
 
@@ -106,7 +107,7 @@ export const SignIn = Tool.make('sign_in', {
 export const AutofillTools = Toolkit.make(ListLogins, FillLogin, FillOneTimeCode, SignIn);
 
 const toFailure = (error: { readonly message: string }) =>
-  new ToolFailure({ message: error.message });
+  new ToolFailure({ message: failureMessage(error) });
 
 const sessionId = (ref: string) => {
   const id = parseSessionRef(ref);
@@ -151,7 +152,7 @@ const toToolError =
     error._tag === 'ConfirmationPending'
       ? Effect.succeed(error)
       : Effect.logWarning(`${tool} failed`).pipe(
-          Effect.annotateLogs({ tool, reason: error.message }),
+          Effect.annotateLogs({ tool, reason: failureMessage(error) }),
           Effect.as(error),
         );
 

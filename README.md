@@ -160,7 +160,7 @@ A snapshot's `proxy` is where its login session goes out from, for a site that r
 
 ## MCP server
 
-`aperture-login mcp --config <name>` lets an agent that drives Aperture sessions (for example through Aperture's own MCP server) sign in without seeing any credential. Its tools write credentials straight into the page and answer only with what was filled.
+`aperture-login mcp --config <name>` lets an agent that drives Aperture sessions (for example through Aperture's own MCP server) sign in without seeing any credential. Its tools write credentials straight into the page and answer only with what was filled. The Aperture token needs `sessions:write`: `sessions:read` finds the session but cannot reach its browser.
 
 | Tool                 | What it does                                                                                |
 | -------------------- | ------------------------------------------------------------------------------------------- |
