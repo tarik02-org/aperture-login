@@ -1,5 +1,11 @@
 # @aperture-login/scenarios
 
+## 0.3.1
+
+### Patch Changes
+
+- @aperture-login/sdk@0.3.1
+
 ## 0.3.0
 
 ### Patch Changes
