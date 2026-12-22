@@ -1,5 +1,18 @@
 # aperture-login
 
+## 0.3.0
+
+### Minor Changes
+
+- edbc97d: The Bitwarden provider syncs the vault again when the last sync is older than `syncEvery` (one minute by default), so a running MCP server sees new and changed logins without a restart.
+
+### Patch Changes
+
+- Updated dependencies [edbc97d]
+  - @aperture-login/sdk@0.3.0
+  - @aperture-login/core@0.3.0
+  - @aperture-login/scenarios@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes
