@@ -69,6 +69,7 @@
           "effect/http/HttpServerError",
           "effect/http/HttpServerRequest",
           "effect/http/HttpServerResponse",
+          "effect/observability/PrometheusMetrics",
           "effect/process/ChildProcess",
           "effect/process/ChildProcessSpawner"
         ]

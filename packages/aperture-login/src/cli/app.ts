@@ -11,7 +11,7 @@ import { ApertureLive } from '@aperture-login/core/aperture/ApertureLive';
 import { AutofillLive } from '@aperture-login/core/autofill/AutofillLive';
 import { resolveConfigPath } from '../config/config-file.ts';
 import { loadRegistry } from '../config/loader.ts';
-import { McpHttpLive } from '../mcp/http.ts';
+import { McpHttpLive, MetricsHttpLive } from '../mcp/http.ts';
 import { McpStdioLive } from '../mcp/server.ts';
 import { readTokens } from '../mcp/tokens.ts';
 import { ReportToStderrLive } from '../ui/ReportLive.ts';
@@ -34,6 +34,7 @@ import {
   httpFlag,
   jsonFlag,
   logFormatFlag,
+  metricsFlag,
   sessionFlag,
   snapshotArgument,
   snapshotsArgument,
@@ -195,9 +196,10 @@ const mcp = Command.make(
     config: configFlag,
     logFormat: logFormatFlag,
     http: httpFlag,
+    metrics: metricsFlag,
     allowedOrigins: allowedOriginFlag,
   },
-  ({ config, logFormat, http, allowedOrigins }) =>
+  ({ config, logFormat, http, metrics, allowedOrigins }) =>
     Effect.gen(function* () {
       const path = yield* resolveConfigPath(config);
       const { aperture, entries, autofill } = yield* loadRegistry(path);
@@ -207,8 +209,14 @@ const mcp = Command.make(
       const domain = Layer.mergeAll(AutofillLive({ config: autofill, entries })).pipe(
         Layer.provide(ApertureLive(aperture)),
       );
+      const metricsServer = Option.match(metrics, {
+        onNone: () => Layer.empty,
+        onSome: MetricsHttpLive,
+      });
       if (Option.isNone(http)) {
-        return yield* Layer.launch(McpStdioLive(packageJson.version).pipe(Layer.provide(domain)));
+        return yield* Layer.launch(
+          Layer.merge(McpStdioLive(packageJson.version).pipe(Layer.provide(domain)), metricsServer),
+        );
       }
       const tokens = yield* readTokens;
       yield* Effect.logInfo('mcp listening').pipe(
@@ -219,8 +227,11 @@ const mcp = Command.make(
         }),
       );
       return yield* Layer.launch(
-        McpHttpLive(packageJson.version, http.value, { tokens, allowedOrigins }).pipe(
-          Layer.provide(domain),
+        Layer.merge(
+          McpHttpLive(packageJson.version, http.value, { tokens, allowedOrigins }).pipe(
+            Layer.provide(domain),
+          ),
+          metricsServer,
         ),
       );
     }).pipe(

@@ -68,14 +68,14 @@ aperture-login renew --config personal     # only the snapshots whose interval h
 
 ## Commands
 
-| Command                                     | What it does                                                                                                                                                                                                                                |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list [--json]`                             | Shows each snapshot: current, due, or missing, when it was refreshed, and its renewal interval. `--json` prints an array of `{ name, state, refreshedAt, renewAfterSeconds, logins, tags, workspaceId }` instead.                           |
-| `refresh [snapshot…] [--tag key=value…]`    | Refreshes the named or tagged snapshots, or all of them.                                                                                                                                                                                    |
-| `renew`                                     | Refreshes only the snapshots older than their `renewEvery`. Suited to a cron job.                                                                                                                                                           |
-| `rotate <snapshot…> [--tag key=value…]`     | Changes the passwords of the selected snapshots' logins whose scenario can `rotate`, and stores the new ones with the credential provider. Needs an explicit selection.                                                                     |
-| `sign-in <snapshot> --session <id-or-link>` | Signs the snapshot's logins in to an existing session, in place: in a new tab of its browser, closed afterwards. Resumes the session if it is suspended; takes no snapshot and leaves the session running. The session keeps its own proxy. |
-| `mcp [--http [host:]port]`                  | Serves an MCP server over stdio, or over HTTP with `--http`, for agents driving Aperture sessions: it fills logins into their pages without the credentials ever reaching the agent. See [MCP server](#mcp-server).                         |
+| Command                                            | What it does                                                                                                                                                                                                                                |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list [--json]`                                    | Shows each snapshot: current, due, or missing, when it was refreshed, and its renewal interval. `--json` prints an array of `{ name, state, refreshedAt, renewAfterSeconds, logins, tags, workspaceId }` instead.                           |
+| `refresh [snapshot…] [--tag key=value…]`           | Refreshes the named or tagged snapshots, or all of them.                                                                                                                                                                                    |
+| `renew`                                            | Refreshes only the snapshots older than their `renewEvery`. Suited to a cron job.                                                                                                                                                           |
+| `rotate <snapshot…> [--tag key=value…]`            | Changes the passwords of the selected snapshots' logins whose scenario can `rotate`, and stores the new ones with the credential provider. Needs an explicit selection.                                                                     |
+| `sign-in <snapshot> --session <id-or-link>`        | Signs the snapshot's logins in to an existing session, in place: in a new tab of its browser, closed afterwards. Resumes the session if it is suspended; takes no snapshot and leaves the session running. The session keeps its own proxy. |
+| `mcp [--http [host:]port] [--metrics [host:]port]` | Serves an MCP server over stdio, or over HTTP with `--http`, for agents driving Aperture sessions: it fills logins into their pages without the credentials ever reaching the agent. See [MCP server](#mcp-server).                         |
 
 Progress goes to stderr and results to stdout. `APERTURE_LOGIN_DEBUG=1` prints full stack traces.
 
@@ -223,6 +223,13 @@ claude mcp add --transport http aperture https://mcp.example.com/mcp --header "A
 - Every route but `/healthz` needs `Authorization: Bearer <token>`; tokens must be at least 32 characters, are compared by digest in constant time, and refused requests are logged with their address, never their token.
 - Browsers are refused unless their origin is allowed with `--allowed-origin https://app.example.com` (repeatable).
 - Serve it behind TLS (an ingress or reverse proxy). Sessions and pending confirmations live in the process, so run one replica.
+
+### Metrics
+
+`--metrics :9090` serves Prometheus metrics at `/metrics` on a port of its own, without a token, so keep that port off the public ingress. Labels never name a login, site, or session.
+
+- `aperture_login_tool_duration_seconds{tool, outcome}`: a histogram of tool calls; `outcome` is `success`, `failure`, `input_required` (waiting for a confirmation), or `interrupted`.
+- `aperture_login_refused_requests_total`: requests without an accepted bearer token.
 
 ## Container and Kubernetes
 
