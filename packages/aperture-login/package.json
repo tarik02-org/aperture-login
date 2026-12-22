@@ -1,6 +1,6 @@
 {
   "name": "aperture-login",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Keep signed-in Aperture browser snapshots fresh: the CLI and MCP server.",
   "license": "MIT",

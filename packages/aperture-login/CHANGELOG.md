@@ -1,5 +1,14 @@
 # aperture-login
 
+## 0.3.1
+
+### Patch Changes
+
+- 917e6a4: MCP tools say why the browser step failed, instead of failing with an empty message.
+- @aperture-login/core@0.3.1
+  - @aperture-login/scenarios@0.3.1
+  - @aperture-login/sdk@0.3.1
+
 ## 0.3.0
 
 ### Minor Changes
