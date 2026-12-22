@@ -1,5 +1,17 @@
 # aperture-login
 
+## 0.2.0
+
+### Minor Changes
+
+- ea548ad: `mcp --metrics [host:]port` serves Prometheus metrics: the duration and outcome of tool calls, and refused requests.
+
+### Patch Changes
+
+- @aperture-login/core@0.2.0
+  - @aperture-login/scenarios@0.2.0
+  - @aperture-login/sdk@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes
