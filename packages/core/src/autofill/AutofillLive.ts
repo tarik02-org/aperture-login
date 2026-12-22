@@ -95,7 +95,7 @@ export const makeAutofill = Effect.fn('makeAutofill')(function* (options: Autofi
   const aperture = yield* Aperture;
   const report = yield* Report;
 
-  // Read on every request, so items added to or removed from the vault count at once.
+  // Read on every request: how soon a vault's changes count is up to its provider.
   const resolveLogins = Effect.forEach(config.logins, (source) => source).pipe(
     Effect.map((sources) => sources.flat()),
   );

@@ -128,6 +128,8 @@ const personal =
 
 `bitwarden.login(item)` reads the username, password, and TOTP; `bitwarden.secret(item, { field })` reads the password or a custom field. An item is an id or a unique search term.
 
+Reads come from `bw`'s local copy of the vault. A read syncs it first when the last sync is older than `syncEvery` (`'1 minute'` by default, in the same options as `dataDir`), so a running MCP server sees edits made in other clients. When a later sync fails, reads continue from the last synced copy and a warning is logged.
+
 ### SOPS
 
 `yield* Sops.fromFile(new URL('./secrets.sops.yaml', import.meta.url))` decrypts a file with the `sops` CLI once per run, with whatever keys sops finds (`SOPS_AGE_KEY_FILE`, KMS, …). A string path resolves against the working directory.
@@ -204,7 +206,7 @@ Each request goes through these checks in order; the first refusal wins:
 
 `confirm` asks the person through the MCP client (elicitation): over the open connection on MCP revisions up to 2025-11-25, or on 2026-07-28 by answering `input_required` and taking the answer with the client's next call. An answer counts once, for the request it was asked for; a client that cannot ask counts as declining. Right before filling, the field's own document is checked again, so a page that navigates away in between gets nothing.
 
-Bitwarden selectors are `folder(name)`, `collection(name)`, `field(name, value?)`, `all(...)`, `any(...)`, or any function of `{ id, name, folder, collections, fields }`; hidden fields never reach them. Items are read on every request, so moving an item out of the folder takes effect at once.
+Bitwarden selectors are `folder(name)`, `collection(name)`, `field(name, value?)`, `all(...)`, `any(...)`, or any function of `{ id, name, folder, collections, fields }`; hidden fields never reach them. Items are read on every request, so moving an item out of the folder takes effect with the next [sync](#bitwarden).
 
 Everything is logged on stderr, never stdout, which carries the protocol: each request's outcome (info when done, warning when refused, error when it failed) with the action, login, origin, session, decision, and who decided, and every failed tool call. Pick the format with `--log-format logfmt|json|pretty` and the level with `--log-level`; send it to a file by redirecting stderr in the client's server command. Credentials and codes are never logged.
 

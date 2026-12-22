@@ -1,12 +1,14 @@
 import * as NodeServices from '@effect/platform-node/NodeServices';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
+import * as Fiber from 'effect/Fiber';
 import * as FileSystem from 'effect/FileSystem';
 import * as Layer from 'effect/Layer';
 import * as Path from 'effect/Path';
 import * as Redacted from 'effect/Redacted';
 import * as Sink from 'effect/Sink';
 import * as Stream from 'effect/Stream';
+import * as TestClock from 'effect/testing/TestClock';
 import * as ChildProcess from 'effect/process/ChildProcess';
 import * as ChildProcessSpawner from 'effect/process/ChildProcessSpawner';
 
@@ -15,9 +17,13 @@ import { unattended } from './bitwarden.ts';
 interface Account {
   server: string | null;
   signedIn: boolean;
-  readonly password: string;
+  password: string;
   /** What `bw login` prints on stderr before failing, when it should fail. */
   readonly loginFails?: string;
+  /** The password on the server, which `bw sync` brings into the local cache. */
+  serverPassword?: string;
+  /** Whether `bw sync` fails, or never ends. */
+  sync?: 'fails' | 'hangs';
 }
 
 interface Call {
@@ -63,6 +69,11 @@ const fakeBw = (accounts: Map<string | undefined, Account>, calls: Array<Call>) 
         code = 1;
       } else if (first === 'login') {
         account.signedIn = true;
+      } else if (first === 'sync' && account.sync === 'fails') {
+        stderr = 'connect ECONNREFUSED';
+        code = 1;
+      } else if (first === 'sync' && account.sync === undefined) {
+        account.password = account.serverPassword ?? account.password;
       } else if (first === 'unlock') {
         stdout = `session-for-${dataDir ?? 'default'}`;
       } else if (first === 'get' && second === 'item') {
@@ -71,7 +82,10 @@ const fakeBw = (accounts: Map<string | undefined, Account>, calls: Array<Call>) 
 
       return ChildProcessSpawner.makeHandle({
         pid: ChildProcessSpawner.ProcessId(1),
-        exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(code)),
+        exitCode:
+          first === 'sync' && account.sync === 'hangs'
+            ? Effect.never
+            : Effect.succeed(ChildProcessSpawner.ExitCode(code)),
         exitStatus: Effect.succeed({ _tag: 'Exited', code: ChildProcessSpawner.ExitCode(code) }),
         isRunning: Effect.succeed(false),
         kill: () => Effect.void,
@@ -182,4 +196,78 @@ describe('Bitwarden with several accounts', () => {
       expect(error.message).not.toContain('Server returned');
     }).pipe(Effect.provide(withFakeBw(accounts, calls)));
   });
+});
+
+const withVault = <A, E>(
+  test: (account: Account) => Effect.Effect<A, E, Layer.Success<ReturnType<typeof withFakeBw>>>,
+) => {
+  const account: Account = { server: null, signedIn: false, password: 'old' };
+  return test(account).pipe(Effect.provide(withFakeBw(new Map([[undefined, account]]), [])));
+};
+
+describe('Bitwarden sync', () => {
+  /** A vault already read once, whose password then changed on the server. */
+  const changedVault = Effect.fnUntraced(function* (
+    account: Account,
+    location?: Parameters<typeof unattended>[1],
+  ) {
+    const vault = yield* unattended(credentials, location);
+    const read = Effect.map(vault.secret('item'), Redacted.value);
+    expect(yield* read).toBe('old');
+    account.serverPassword = 'new';
+    return { read };
+  });
+
+  it.effect('sees a change made elsewhere once the last sync is a minute old', () =>
+    withVault((account) =>
+      Effect.gen(function* () {
+        const { read } = yield* changedVault(account);
+        yield* TestClock.adjust('59 seconds');
+        expect(yield* read).toBe('old');
+        yield* TestClock.adjust('1 second');
+        expect(yield* read).toBe('new');
+        account.serverPassword = 'newer';
+        expect(yield* read).toBe('new');
+      }),
+    ),
+  );
+
+  it.effect('syncs as often as syncEvery says', () =>
+    withVault((account) =>
+      Effect.gen(function* () {
+        const { read } = yield* changedVault(account, { syncEvery: '10 minutes' });
+        yield* TestClock.adjust('9 minutes');
+        expect(yield* read).toBe('old');
+        yield* TestClock.adjust('1 minute');
+        expect(yield* read).toBe('new');
+      }),
+    ),
+  );
+
+  it.effect('reads the last synced copy when a later sync fails, and tries again', () =>
+    withVault((account) =>
+      Effect.gen(function* () {
+        const { read } = yield* changedVault(account);
+        account.sync = 'fails';
+        yield* TestClock.adjust('1 minute');
+        expect(yield* read).toBe('old');
+        delete account.sync;
+        yield* TestClock.adjust('1 minute');
+        expect(yield* read).toBe('new');
+      }),
+    ),
+  );
+
+  it.effect('gives up on a later sync that hangs', () =>
+    withVault((account) =>
+      Effect.gen(function* () {
+        const { read } = yield* changedVault(account);
+        account.sync = 'hangs';
+        yield* TestClock.adjust('1 minute');
+        const reading = yield* Effect.forkChild(read);
+        yield* TestClock.adjust('30 seconds');
+        expect(yield* Fiber.join(reading)).toBe('old');
+      }),
+    ),
+  );
 });

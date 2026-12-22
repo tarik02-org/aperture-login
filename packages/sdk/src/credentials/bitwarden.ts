@@ -1,6 +1,8 @@
+import * as Clock from 'effect/Clock';
 import * as Config from 'effect/Config';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
+import * as Duration from 'effect/Duration';
 import * as FileSystem from 'effect/FileSystem';
 import * as Path from 'effect/Path';
 import * as Effect from 'effect/Effect';
@@ -196,7 +198,7 @@ export interface Unattended {
   readonly password: SecretSource;
 }
 
-/** Which account's vault: for configs that use more than one Bitwarden account. */
+/** Which account's vault, for configs that use more than one Bitwarden account, and how fresh. */
 export interface Location {
   /**
    * Where `bw` keeps this account's sign-in and cache. `bw` holds one account per directory, so
@@ -206,6 +208,11 @@ export interface Location {
   readonly dataDir?: string | URL;
   /** The account's server, for a self-hosted or EU vault, e.g. `'https://vault.bitwarden.eu'`. */
   readonly server?: string;
+  /**
+   * How old `bw`'s local copy of the vault may get before a read syncs it first, so a process that
+   * keeps running sees edits made in other clients. Defaults to `'1 minute'`.
+   */
+  readonly syncEvery?: Duration.Input;
 }
 
 export interface Options extends Location {
@@ -281,6 +288,8 @@ const makeBitwarden = Effect.fn('Bitwarden.make')(function* (
   // successful unlock is kept, so a mistyped password can be retried by the next lookup.
   const sessionLock = yield* Semaphore.make(1);
   const unlockedSession = yield* Ref.make(Option.none<Redacted.Redacted>());
+  const syncEvery = Duration.toMillis(location.syncEvery ?? '1 minute');
+  const lastSync = yield* Ref.make(0);
 
   const run = Effect.fn('Bitwarden.run')(
     function* (reference: string, args: ReadonlyArray<string>, options: RunOptions) {
@@ -449,15 +458,43 @@ const makeBitwarden = Effect.fn('Bitwarden.make')(function* (
     return yield* authenticate(status === 'unauthenticated' ? 'login' : 'unlock');
   });
 
+  // Reads come from the CLI's local cache, which misses edits made in other clients.
+  const sync = (active: Redacted.Redacted) =>
+    run('vault', ['sync'], { session: Option.some(active) });
+
+  const markSynced = Effect.flatMap(Clock.currentTimeMillis, (now) => Ref.set(lastSync, now));
+
+  // The local copy still answers when the server does not, so a failed sync only delays edits
+  // until the next one.
+  const resync = (active: Redacted.Redacted) =>
+    sync(active).pipe(
+      Effect.timeout('30 seconds'),
+      Effect.catchTag(['CredentialError', 'TimeoutError'], (error) =>
+        Effect.logWarning('bitwarden sync failed; reading the last synced copy').pipe(
+          Effect.annotateLogs({
+            reason: error.message,
+            ...(error._tag === 'CredentialError' &&
+              error.detail !== undefined && { detail: error.detail }),
+          }),
+        ),
+      ),
+      Effect.andThen(markSynced),
+    );
+
+  /** The unlocked vault's session key, with the local copy at most `syncEvery` old. */
   const session = sessionLock.withPermit(
     Effect.gen(function* () {
       const cached = yield* Ref.get(unlockedSession);
       if (Option.isSome(cached)) {
+        const age = (yield* Clock.currentTimeMillis) - (yield* Ref.get(lastSync));
+        if (age >= syncEvery) {
+          yield* resync(cached.value);
+        }
         return cached.value;
       }
       const resolved = yield* resolveSession;
-      // Reads come from the CLI's local cache, which misses edits made in other clients.
-      yield* run('vault', ['sync'], { session: Option.some(resolved) });
+      yield* sync(resolved);
+      yield* markSynced;
       yield* Ref.set(unlockedSession, Option.some(resolved));
       return resolved;
     }),
