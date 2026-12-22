@@ -49,6 +49,16 @@ export const httpFlag = Flag.String('http').pipe(
   Flag.optional,
 );
 
+/** `--metrics [host:]port`: serve Prometheus metrics there, without a token. */
+export const metricsFlag = Flag.String('metrics').pipe(
+  Flag.withDescription('Serve Prometheus metrics at /metrics on [host:]port, without a token'),
+  Flag.filterMap(
+    (value) => Option.fromUndefinedOr(parseListen(value)),
+    (value) => `a port or host:port, got ${value}`,
+  ),
+  Flag.optional,
+);
+
 /** `--allowed-origin <origin>`, repeatable: browser origins that may call the HTTP server. */
 export const allowedOriginFlag = Flag.atMost(
   Flag.String('allowed-origin').pipe(

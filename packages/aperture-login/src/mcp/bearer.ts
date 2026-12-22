@@ -1,4 +1,5 @@
 import * as Effect from 'effect/Effect';
+import * as Metric from 'effect/Metric';
 import * as Option from 'effect/Option';
 import * as Redacted from 'effect/Redacted';
 import * as Digest from 'effect/crypto/Digest';
@@ -6,6 +7,8 @@ import * as Mac from 'effect/crypto/Mac';
 import * as HttpRouter from 'effect/http/HttpRouter';
 import * as HttpServerRequest from 'effect/http/HttpServerRequest';
 import * as HttpServerResponse from 'effect/http/HttpServerResponse';
+
+import { refusedRequests } from './metrics.ts';
 
 /** Paths anyone may reach: what a load balancer or kubelet probes. */
 const publicPaths = new Set(['/healthz']);
@@ -51,6 +54,7 @@ export const BearerAuth = (tokens: ReadonlyArray<Redacted.Redacted>) =>
               false,
             );
           if (!allowed) {
+            yield* Metric.update(refusedRequests, 1);
             yield* Effect.logWarning('mcp request refused').pipe(
               Effect.annotateLogs({
                 path,

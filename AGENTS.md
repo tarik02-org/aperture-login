@@ -27,7 +27,7 @@ The bundle inlines playwright-core's `package.json` and `browsers.json` (`packag
 
 ## MCP server
 
-`aperture-login mcp` (`packages/aperture-login/src/mcp/`, `packages/core/src/autofill/`) fills credentials into Aperture sessions for agents. Credentials and codes never appear in tool results, errors, or logs. Fixed rules (`core/src/autofill/decide.ts`) run before the config's policy, which may only narrow them. Over stdio, stdout is the MCP protocol: logs go to stderr through `Logger.LogToStderr` and the stderr formatters, never `console.log`. Over HTTP (`--http`), every route but `/healthz` requires a bearer token from `APERTURE_LOGIN_MCP_TOKENS` (`mcp/bearer.ts`); the server never starts without one. Confirmations (`mcp/confirmation.ts`) ask over the connection on stateful revisions and through `input_required` round trips on 2026-07-28.
+`aperture-login mcp` (`packages/aperture-login/src/mcp/`, `packages/core/src/autofill/`) fills credentials into Aperture sessions for agents. Credentials and codes never appear in tool results, errors, or logs. Fixed rules (`core/src/autofill/decide.ts`) run before the config's policy, which may only narrow them. Over stdio, stdout is the MCP protocol: logs go to stderr through `Logger.LogToStderr` and the stderr formatters, never `console.log`. Over HTTP (`--http`), every route but `/healthz` requires a bearer token from `APERTURE_LOGIN_MCP_TOKENS` (`mcp/bearer.ts`); the server never starts without one. `--metrics` serves only `/metrics`, on its own port and without a token, so metric labels never name a login, site, or session. Confirmations (`mcp/confirmation.ts`) ask over the connection on stateful revisions and through `input_required` round trips on 2026-07-28.
 
 ## House rules
 

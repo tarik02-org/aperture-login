@@ -10,6 +10,7 @@ import { Autofill } from '@aperture-login/core/autofill/Autofill';
 import type { AutofillError, ConfirmationPending } from '@aperture-login/core/autofill/error';
 import type { CredentialError } from '@aperture-login/sdk/credentials/error';
 import { confirmationKey, makeConfirmations } from './confirmation.ts';
+import { measured } from './metrics.ts';
 import { parseSessionRef } from '@aperture-login/core/session/session-ref';
 
 /** What the agent is told when a tool fails: never a secret, only what went wrong. */
@@ -216,24 +217,24 @@ export const AutofillToolsLive = AutofillTools.toLayer(
           Effect.catchTag('CredentialError', (error) => Effect.fail(toFailure(error))),
         );
         return { logins };
-      }),
+      }, measured('list_logins')),
       autofill: Effect.fn('Tools.autofill')(function* (input) {
         return yield* Effect.gen(function* () {
           return yield* autofill.fillLogin(yield* target(input), yield* confirmer);
         }).pipe(reply('autofill'));
-      }),
+      }, measured('autofill')),
       fill_one_time_code: Effect.fn('Tools.fill_one_time_code')(function* (input) {
         return yield* Effect.gen(function* () {
           return yield* autofill.fillOneTimeCode(yield* target(input), yield* confirmer);
         }).pipe(reply('fill_one_time_code'));
-      }),
+      }, measured('fill_one_time_code')),
       sign_in: Effect.fn('Tools.sign_in')(function* ({ session, snapshot }) {
         return yield* Effect.gen(function* () {
           const id = yield* sessionId(session);
           yield* autofill.signIn({ session: id, snapshot }, yield* confirmer);
           return { snapshot, session: id };
         }).pipe(reply('sign_in'));
-      }),
+      }, measured('sign_in')),
     });
   }),
 );

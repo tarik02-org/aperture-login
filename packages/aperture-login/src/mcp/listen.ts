@@ -4,7 +4,7 @@ export interface ListenAddress {
 }
 
 /**
- * Where `mcp --http` listens: `8080` or `:8080` on every interface, or `host:port`
+ * Where `mcp --http` and `--metrics` listen: `8080` or `:8080` on every interface, or `host:port`
  * (`127.0.0.1:8080`, `[::1]:8080`).
  */
 export const parseListen = (value: string): ListenAddress | undefined => {
